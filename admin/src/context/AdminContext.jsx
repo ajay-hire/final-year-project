@@ -71,14 +71,57 @@ const AdminContextProvider = (props) => {
 
     }
 
-    // Function to update doctor password using API
-    const updateDoctorPassword = async (docId, password) => {
+    // Function to update doctor details using API
+    const updateDoctorDetails = async (docId, doctorData) => {
         try {
 
-            const { data } = await axios.post(backendUrl + '/api/admin/update-doctor-password', { docId, password }, { headers: { aToken } })
+            const formData = new FormData()
+            formData.append('docId', docId)
+            formData.append('name', doctorData.name)
+            formData.append('email', doctorData.email)
+            formData.append('speciality', doctorData.speciality)
+            formData.append('degree', doctorData.degree)
+            formData.append('experience', doctorData.experience)
+            formData.append('fees', Number(doctorData.fees))
+            formData.append('about', doctorData.about)
+            formData.append('address', JSON.stringify({ line1: doctorData.address1, line2: doctorData.address2 }))
+            formData.append('available', doctorData.available)
+
+            if (doctorData.password) {
+                formData.append('password', doctorData.password)
+            }
+
+            if (doctorData.image) {
+                formData.append('image', doctorData.image)
+            }
+
+            const { data } = await axios.post(backendUrl + '/api/admin/update-doctor', formData, { headers: { aToken } })
 
             if (data.success) {
                 toast.success(data.message)
+                getAllDoctors()
+            } else {
+                toast.error(data.message)
+            }
+
+            return data.success
+
+        } catch (error) {
+            toast.error(error.message)
+            console.log(error)
+            return false
+        }
+    }
+
+    // Function to remove doctor using API
+    const removeDoctor = async (docId) => {
+        try {
+
+            const { data } = await axios.post(backendUrl + '/api/admin/remove-doctor', { docId }, { headers: { aToken } })
+
+            if (data.success) {
+                toast.success(data.message)
+                getAllDoctors()
             } else {
                 toast.error(data.message)
             }
@@ -137,7 +180,8 @@ const AdminContextProvider = (props) => {
         doctors,
         getAllDoctors,
         changeAvailability,
-        updateDoctorPassword,
+        updateDoctorDetails,
+        removeDoctor,
         appointments,
         getAllAppointments,
         getDashData,

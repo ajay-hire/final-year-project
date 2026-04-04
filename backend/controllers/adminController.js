@@ -125,18 +125,78 @@ const allDoctors = async (req, res) => {
     }
 }
 
-// API to update doctor password from admin panel
-const updateDoctorPassword = async (req, res) => {
+// API to update doctor details from admin panel
+const updateDoctorDetails = async (req, res) => {
     try {
 
-        const { docId, password } = req.body
+        const { docId, name, email, speciality, degree, experience, about, fees, address, available, password } = req.body
+        const imageFile = req.file
 
-        if (!docId || !password) {
+        if (!docId || !name || !email || !speciality || !degree || !experience || !about || !fees || !address) {
             return res.json({ success: false, message: "Missing Details" })
         }
 
-        if (password.length < 8) {
+        if (!validator.isEmail(email)) {
+            return res.json({ success: false, message: "Please enter a valid email" })
+        }
+
+        if (password && password.length < 8) {
             return res.json({ success: false, message: "Please enter a strong password" })
+        }
+
+        const parsedAddress = typeof address === 'string' ? JSON.parse(address) : address
+        const doctor = await doctorModel.findById(docId)
+
+        if (!doctor) {
+            return res.json({ success: false, message: "Doctor not found" })
+        }
+
+        const existingDoctor = await doctorModel.findOne({ email, _id: { $ne: docId } })
+
+        if (existingDoctor) {
+            return res.json({ success: false, message: "Email already exists" })
+        }
+
+        const updateData = {
+            name,
+            email,
+            speciality,
+            degree,
+            experience,
+            about,
+            fees: Number(fees),
+            address: parsedAddress,
+            available: available === 'true' || available === true
+        }
+
+        if (password) {
+            const salt = await bcrypt.genSalt(10)
+            updateData.password = await bcrypt.hash(password, salt)
+        }
+
+        if (imageFile) {
+            const imageUpload = await cloudinary.uploader.upload(imageFile.path, { resource_type: "image" })
+            updateData.image = imageUpload.secure_url
+        }
+
+        await doctorModel.findByIdAndUpdate(docId, updateData)
+
+        res.json({ success: true, message: 'Doctor details updated' })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to remove doctor from admin panel
+const removeDoctor = async (req, res) => {
+    try {
+
+        const { docId } = req.body
+
+        if (!docId) {
+            return res.json({ success: false, message: "Missing Details" })
         }
 
         const doctor = await doctorModel.findById(docId)
@@ -145,12 +205,9 @@ const updateDoctorPassword = async (req, res) => {
             return res.json({ success: false, message: "Doctor not found" })
         }
 
-        const salt = await bcrypt.genSalt(10)
-        const hashedPassword = await bcrypt.hash(password, salt)
+        await doctorModel.findByIdAndDelete(docId)
 
-        await doctorModel.findByIdAndUpdate(docId, { password: hashedPassword })
-
-        res.json({ success: true, message: 'Doctor password updated' })
+        res.json({ success: true, message: 'Doctor removed successfully' })
 
     } catch (error) {
         console.log(error)
@@ -187,6 +244,7 @@ export {
     appointmentCancel,
     addDoctor,
     allDoctors,
-    updateDoctorPassword,
+    updateDoctorDetails,
+    removeDoctor,
     adminDashboard
 }
