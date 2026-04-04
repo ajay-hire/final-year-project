@@ -3,13 +3,29 @@ import { AdminContext } from '../../context/AdminContext'
 
 const DoctorsList = () => {
 
-  const { doctors, changeAvailability , aToken , getAllDoctors} = useContext(AdminContext)
+  const { doctors, changeAvailability, updateDoctorPassword, aToken, getAllDoctors } = useContext(AdminContext)
+
+  const handlePasswordReset = async (docId, doctorName) => {
+    const password = window.prompt(`Enter a new password for ${doctorName}`)
+
+    if (password === null) {
+      return
+    }
+
+    const trimmedPassword = password.trim()
+
+    if (!trimmedPassword) {
+      return
+    }
+
+    await updateDoctorPassword(docId, trimmedPassword)
+  }
 
   useEffect(() => {
     if (aToken) {
-        getAllDoctors()
+      getAllDoctors()
     }
-}, [aToken])
+  }, [aToken])
 
   return (
     <div className='m-5 max-h-[90vh] overflow-y-scroll'>
@@ -22,9 +38,16 @@ const DoctorsList = () => {
               <p className='text-[#262626] text-lg font-medium'>{item.name}</p>
               <p className='text-[#5C5C5C] text-sm'>{item.speciality}</p>
               <div className='mt-2 flex items-center gap-1 text-sm'>
-                <input onChange={()=>changeAvailability(item._id)} type="checkbox" checked={item.available} />
+                <input onChange={() => changeAvailability(item._id)} type="checkbox" checked={item.available} />
                 <p>Available</p>
               </div>
+              <button
+                onClick={() => handlePasswordReset(item._id, item.name)}
+                className='mt-3 w-full rounded border border-primary px-3 py-2 text-sm text-primary transition-all hover:bg-primary hover:text-white'
+                type='button'
+              >
+                Reset Password
+              </button>
             </div>
           </div>
         ))}

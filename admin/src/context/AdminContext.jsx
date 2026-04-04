@@ -71,6 +71,27 @@ const AdminContextProvider = (props) => {
 
     }
 
+    // Function to update doctor password using API
+    const updateDoctorPassword = async (docId, password) => {
+        try {
+
+            const { data } = await axios.post(backendUrl + '/api/admin/update-doctor-password', { docId, password }, { headers: { aToken } })
+
+            if (data.success) {
+                toast.success(data.message)
+            } else {
+                toast.error(data.message)
+            }
+
+            return data.success
+
+        } catch (error) {
+            toast.error(error.message)
+            console.log(error)
+            return false
+        }
+    }
+
     // Function to cancel appointment using API
     const cancelAppointment = async (appointmentId) => {
 
@@ -116,6 +137,7 @@ const AdminContextProvider = (props) => {
         doctors,
         getAllDoctors,
         changeAvailability,
+        updateDoctorPassword,
         appointments,
         getAllAppointments,
         getDashData,

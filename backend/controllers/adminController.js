@@ -125,6 +125,39 @@ const allDoctors = async (req, res) => {
     }
 }
 
+// API to update doctor password from admin panel
+const updateDoctorPassword = async (req, res) => {
+    try {
+
+        const { docId, password } = req.body
+
+        if (!docId || !password) {
+            return res.json({ success: false, message: "Missing Details" })
+        }
+
+        if (password.length < 8) {
+            return res.json({ success: false, message: "Please enter a strong password" })
+        }
+
+        const doctor = await doctorModel.findById(docId)
+
+        if (!doctor) {
+            return res.json({ success: false, message: "Doctor not found" })
+        }
+
+        const salt = await bcrypt.genSalt(10)
+        const hashedPassword = await bcrypt.hash(password, salt)
+
+        await doctorModel.findByIdAndUpdate(docId, { password: hashedPassword })
+
+        res.json({ success: true, message: 'Doctor password updated' })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
 // API to get dashboard data for admin panel
 const adminDashboard = async (req, res) => {
     try {
@@ -154,5 +187,6 @@ export {
     appointmentCancel,
     addDoctor,
     allDoctors,
+    updateDoctorPassword,
     adminDashboard
 }
