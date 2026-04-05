@@ -1,14 +1,17 @@
-<svg width="220" height="60" viewBox="0 0 220 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Icon -->
-  <rect x="2" y="6" width="48" height="48" rx="10" fill="#5F6FFF"></rect>
-  <path d="M26 18v8h8v8h-8v8h-8v-8h-8v-8h8v-8h8z" fill="white"></path>
+<svg width="232" height="60" viewBox="0 0 232 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="medibook-logo-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5F6FFF"/>
+      <stop offset="100%" stop-color="#4152E4"/>
+    </linearGradient>
+  </defs>
 
-  <!-- Book pages -->
-  <path d="M50 10l8 4v36l-8-4V10z" fill="#8FA2FF"></path>
-  <path d="M58 14l6 3v30l-6-3V14z" fill="#B6C2FF"></path>
+  <rect x="2" y="6" width="48" height="48" rx="12" fill="url(#medibook-logo-grad)"/>
+  <path d="M18 18C18 16.8954 18.8954 16 20 16H31C35.9706 16 40 20.0294 40 25V38C40 39.1046 39.1046 40 38 40H27C22.0294 40 18 35.9706 18 31V18Z" fill="white" fill-opacity="0.16"/>
+  <path d="M24 18.5V25H17.5V31H24V37.5H30V31H36.5V25H30V18.5H24Z" fill="white"/>
+  <path d="M52 12L60 16V46L52 42V12Z" fill="#AEBBFF"/>
+  <path d="M60 16L66 19V43L60 40V16Z" fill="#D6DEFF"/>
 
-  <!-- Text -->
-  <text x="75" y="40" font-family="Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="28" font-weight="600" fill="#1F2937">
-    Medi<tspan fill="#5F6FFF">Book</tspan>
-  </text>
+  <text x="79" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#15224A">Medi<tspan fill="#5F6FFF">book</tspan></text>
+  <text x="80" y="49" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="0.14em" fill="#6B7280">CARE THAT STAYS BOOKED</text>
 </svg>

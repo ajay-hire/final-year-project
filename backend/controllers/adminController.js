@@ -6,6 +6,24 @@ import validator from "validator";
 import { v2 as cloudinary } from "cloudinary";
 import userModel from "../models/userModel.js";
 
+const parseAddressInput = (address) => {
+    if (typeof address === 'object' && address !== null) {
+        return address
+    }
+
+    if (typeof address !== 'string') {
+        throw new Error('Invalid address format')
+    }
+
+    const parsedAddress = JSON.parse(address)
+
+    if (!parsedAddress || typeof parsedAddress !== 'object') {
+        throw new Error('Invalid address format')
+    }
+
+    return parsedAddress
+}
+
 // API for admin login
 const loginAdmin = async (req, res) => {
     try {
@@ -98,7 +116,7 @@ const addDoctor = async (req, res) => {
             experience,
             about,
             fees,
-            address: JSON.parse(address),
+            address: parseAddressInput(address),
             date: Date.now()
         }
 
@@ -144,7 +162,7 @@ const updateDoctorDetails = async (req, res) => {
             return res.json({ success: false, message: "Please enter a strong password" })
         }
 
-        const parsedAddress = typeof address === 'string' ? JSON.parse(address) : address
+        const parsedAddress = parseAddressInput(address)
         const doctor = await doctorModel.findById(docId)
 
         if (!doctor) {
