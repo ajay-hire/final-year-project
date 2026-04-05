@@ -16,22 +16,26 @@ import Verify from './pages/Verify'
 
 const App = () => {
   return (
-    <div className='mx-4 sm:mx-[10%]'>
+    <div className='min-h-screen overflow-x-hidden px-3 pb-8 sm:px-6 lg:px-8'>
       <ToastContainer />
-      <Navbar />
-      <Routes>
-        <Route path='/' element={<Home />} />
-        <Route path='/doctors' element={<Doctors />} />
-        <Route path='/doctors/:speciality' element={<Doctors />} />
-        <Route path='/login' element={<Login />} />
-        <Route path='/about' element={<About />} />
-        <Route path='/contact' element={<Contact />} />
-        <Route path='/appointment/:docId' element={<Appointment />} />
-        <Route path='/my-appointments' element={<MyAppointments />} />
-        <Route path='/my-profile' element={<MyProfile />} />
-        <Route path='/verify' element={<Verify />} />
-      </Routes>
-      <Footer />
+      <div className='mx-auto w-full max-w-[1360px]'>
+        <Navbar />
+        <main className='pt-6'>
+          <Routes>
+            <Route path='/' element={<Home />} />
+            <Route path='/doctors' element={<Doctors />} />
+            <Route path='/doctors/:speciality' element={<Doctors />} />
+            <Route path='/login' element={<Login />} />
+            <Route path='/about' element={<About />} />
+            <Route path='/contact' element={<Contact />} />
+            <Route path='/appointment/:docId' element={<Appointment />} />
+            <Route path='/my-appointments' element={<MyAppointments />} />
+            <Route path='/my-profile' element={<MyProfile />} />
+            <Route path='/verify' element={<Verify />} />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
     </div>
   )
 }

@@ -61,27 +61,33 @@ export const assets = {
 export const specialityData = [
     {
         speciality: 'General physician',
-        image: General_physician
+        image: General_physician,
+        description: 'Routine care, checkups, and treatment for common health concerns.'
     },
     {
         speciality: 'Gynecologist',
-        image: Gynecologist
+        image: Gynecologist,
+        description: 'Women’s health support, reproductive care, and wellness visits.'
     },
     {
         speciality: 'Dermatologist',
-        image: Dermatologist
+        image: Dermatologist,
+        description: 'Skin, hair, and nail care for allergies, acne, and irritation.'
     },
     {
         speciality: 'Pediatricians',
-        image: Pediatricians
+        image: Pediatricians,
+        description: 'Trusted care for infants, children, and growing teenagers.'
     },
     {
         speciality: 'Neurologist',
-        image: Neurologist
+        image: Neurologist,
+        description: 'Brain, nerve, and spine evaluations for neurological conditions.'
     },
     {
         speciality: 'Gastroenterologist',
-        image: Gastroenterologist
+        image: Gastroenterologist,
+        description: 'Digestive health care for stomach, liver, and intestinal issues.'
     },
 ]
 

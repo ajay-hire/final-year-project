@@ -1,11 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Sora:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    --brand-primary: #5F6FFF;
+    --brand-primary-deep: #3D4DDE;
+    --brand-ink: #14213D;
+    --brand-mist: #EEF3FF;
+    --brand-surface: rgba(255, 255, 255, 0.78);
+}
+
+html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+}
+
+body {
+    margin: 0;
+    color: var(--brand-ink);
+    overflow-x: hidden;
+    background:
+        radial-gradient(circle at top left, rgba(95, 111, 255, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(20, 33, 61, 0.1), transparent 24%),
+        linear-gradient(180deg, #f7f9ff 0%, #f4f7fb 45%, #eef3ff 100%);
+}
+
+#root {
+    overflow-x: hidden;
+}
+
 * {
     font-family: Outfit;
+    box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+.display-font {
+    font-family: "Sora", sans-serif;
 }
 
 .active hr {
@@ -20,4 +56,15 @@
 
 ::-webkit-scrollbar {
     @apply hidden
+}
+
+.glass-panel {
+    background: var(--brand-surface);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 24px 70px rgba(20, 33, 61, 0.08);
+}
+
+.section-heading {
+    @apply display-font text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl;
 }
