@@ -21,13 +21,15 @@ const RelatedDoctors = ({ speciality, docId }) => {
 
   return (
     <section className='py-12 sm:py-16'>
-      <div className='mb-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between'>
+      <div className='mb-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8'>
         <div className='max-w-2xl'>
           <p className='mb-3 text-base font-semibold uppercase tracking-[0.2em] text-primary'>Related Doctors</p>
           <h2 className='section-heading'>More specialists in the same care path.</h2>
         </div>
-        <p className='max-w-2xl text-base leading-7 text-slate-600'>
-          If this profile is not the right fit, you can continue comparing doctors from the same speciality without restarting your search.
+        <p className='max-w-xl text-[15px] leading-7 text-slate-600 lg:self-center lg:text-right lg:text-base'>
+          If this profile is not the right fit, you can continue comparing doctors
+          <br className='hidden lg:block' />
+          from the same speciality without restarting your search.
         </p>
       </div>
 

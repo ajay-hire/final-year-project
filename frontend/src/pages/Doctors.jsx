@@ -124,15 +124,17 @@ const Doctors = () => {
         </aside>
 
         <div>
-          <div className='mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
+          <div className='mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8'>
             <div>
               <p className='text-base font-semibold uppercase tracking-[0.18em] text-primary'>Available Doctors</p>
               <h2 className='mt-2 display-font text-3xl font-semibold text-slate-900'>
                 {speciality ? `${speciality} appointments` : 'All available specialists'}
               </h2>
             </div>
-            <p className='max-w-2xl text-base leading-7 text-slate-600'>
-              Tap any doctor card to review their appointment details and move directly into booking.
+            <p className='max-w-xl text-[15px] leading-7 text-slate-600 lg:text-right lg:text-base'>
+              Tap any doctor card to review their appointment
+              <br className='hidden lg:block' />
+              details and move directly into booking.
             </p>
           </div>
 
@@ -201,13 +203,7 @@ const Doctors = () => {
                       </div>
                     </div>
 
-                    <div className='mt-auto flex items-center justify-between border-t border-slate-100 pt-5'>
-                      <div className='pr-4'>
-                        <p className='text-sm uppercase tracking-[0.14em] text-slate-400'>Clinic</p>
-                        <p className='mt-1 line-clamp-2 text-base leading-6 text-slate-600'>
-                          {item.address?.line1}, {item.address?.line2}
-                        </p>
-                      </div>
+                    <div className='mt-auto flex justify-center border-t border-slate-100 pt-5'>
                       <button className='rounded-full bg-slate-950 px-5 py-2.5 text-base font-semibold text-white transition-all group-hover:bg-primary'>
                         Book Slot
                       </button>
