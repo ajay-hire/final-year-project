@@ -36,16 +36,16 @@ const Doctors = () => {
 
   return (
     <section className='py-8'>
-      <div className='rounded-[28px] bg-slate-950 px-5 py-8 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[34px] sm:px-8 sm:py-10 lg:px-10'>
+      <div className='rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#f8fbff_0%,#e8efff_100%)] px-5 py-8 text-slate-900 shadow-[0_28px_80px_rgba(15,23,42,0.08)] sm:rounded-[34px] sm:px-8 sm:py-10 lg:px-10'>
         <div className='grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end'>
           <div className='max-w-3xl'>
-            <p className='mb-4 text-base font-semibold uppercase tracking-[0.2em] text-cyan-200'>
+            <p className='mb-4 text-base font-semibold uppercase tracking-[0.2em] text-primary'>
               Doctor Directory
             </p>
-            <h1 className='display-font text-4xl font-semibold leading-tight text-white sm:text-5xl'>
+            <h1 className='display-font text-4xl font-semibold leading-tight text-slate-900 sm:text-5xl'>
               {speciality ? `${speciality} specialists ready for easier booking.` : 'Browse doctors with clarity, not clutter.'}
             </h1>
-            <p className='mt-5 max-w-2xl text-lg leading-8 text-slate-300'>
+            <p className='mt-5 max-w-2xl text-lg leading-8 text-slate-600'>
               {selectedSpeciality
                 ? selectedSpeciality.description
                 : 'Filter by speciality, compare profiles, and move from discovery to booking without losing time.'}
@@ -53,22 +53,22 @@ const Doctors = () => {
           </div>
 
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-            <div className='rounded-[24px] border border-white/10 bg-white/10 p-5'>
-              <p className='text-sm uppercase tracking-[0.16em] text-slate-300'>Showing</p>
-              <p className='mt-2 display-font text-3xl font-semibold text-white'>{filterDoc.length}</p>
-              <p className='mt-1 text-base text-slate-300'>Doctors in this view</p>
+            <div className='rounded-[24px] border border-slate-200 bg-white/80 p-5 shadow-sm'>
+              <p className='text-sm uppercase tracking-[0.16em] text-slate-500'>Showing</p>
+              <p className='mt-2 display-font text-3xl font-semibold text-slate-900'>{filterDoc.length}</p>
+              <p className='mt-1 text-base text-slate-600'>Doctors in this view</p>
             </div>
-            <div className='rounded-[24px] border border-white/10 bg-white/10 p-5'>
-              <p className='text-sm uppercase tracking-[0.16em] text-slate-300'>Specialities</p>
-              <p className='mt-2 display-font text-3xl font-semibold text-white'>{specialityData.length}</p>
-              <p className='mt-1 text-base text-slate-300'>Clinical categories</p>
+            <div className='rounded-[24px] border border-slate-200 bg-white/80 p-5 shadow-sm'>
+              <p className='text-sm uppercase tracking-[0.16em] text-slate-500'>Specialities</p>
+              <p className='mt-2 display-font text-3xl font-semibold text-slate-900'>{specialityData.length}</p>
+              <p className='mt-1 text-base text-slate-600'>Clinical categories</p>
             </div>
-            <div className='rounded-[24px] border border-white/10 bg-white/10 p-5 sm:col-span-2 xl:col-span-1'>
-              <p className='text-sm uppercase tracking-[0.16em] text-slate-300'>Current View</p>
-              <p className='mt-2 display-font text-2xl font-semibold text-white'>
+            <div className='rounded-[24px] border border-slate-200 bg-white/80 p-5 shadow-sm sm:col-span-2 xl:col-span-1'>
+              <p className='text-sm uppercase tracking-[0.16em] text-slate-500'>Current View</p>
+              <p className='mt-2 display-font text-2xl font-semibold text-slate-900'>
                 {speciality || 'All Doctors'}
               </p>
-              <p className='mt-1 text-base text-slate-300'>Tap a card to book instantly</p>
+              <p className='mt-1 text-base text-slate-600'>Tap a card to book instantly</p>
             </div>
           </div>
         </div>
