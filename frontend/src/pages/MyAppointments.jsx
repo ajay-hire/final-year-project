@@ -70,6 +70,16 @@ const MyAppointments = () => {
     }
 
     const initPay = (order) => {
+        if (!import.meta.env.VITE_RAZORPAY_KEY_ID || import.meta.env.VITE_RAZORPAY_KEY_ID.includes('Razorpay Key Id here')) {
+            toast.error('Razorpay key is not configured yet.')
+            return
+        }
+
+        if (!window.Razorpay) {
+            toast.error('Razorpay checkout failed to load. Please refresh and try again.')
+            return
+        }
+
         const options = {
             key: import.meta.env.VITE_RAZORPAY_KEY_ID,
             amount: order.amount,
@@ -85,8 +95,11 @@ const MyAppointments = () => {
                 try {
                     const { data } = await axios.post(backendUrl + "/api/user/verifyRazorpay", response, { headers: { token } });
                     if (data.success) {
+                        toast.success(data.message)
                         navigate('/my-appointments')
                         getUserAppointments()
+                    } else {
+                        toast.error(data.message)
                     }
                 } catch (error) {
                     console.log(error)

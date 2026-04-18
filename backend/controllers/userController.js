@@ -10,12 +10,26 @@ import razorpay from 'razorpay';
 import { sendAppointmentConfirmationEmail } from "../utils/email.js";
 import { getVideoCallAccessState } from "../utils/videoCall.js";
 
-// Gateway Initialize
-const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
-const razorpayInstance = new razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-})
+const isPlaceholderValue = (value = '') => !value || String(value).includes('------')
+
+const getStripeInstance = () => {
+    if (isPlaceholderValue(process.env.STRIPE_SECRET_KEY)) {
+        return null
+    }
+
+    return new stripe(process.env.STRIPE_SECRET_KEY)
+}
+
+const getRazorpayInstance = () => {
+    if (isPlaceholderValue(process.env.RAZORPAY_KEY_ID) || isPlaceholderValue(process.env.RAZORPAY_KEY_SECRET)) {
+        return null
+    }
+
+    return new razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+    })
+}
 
 const createVideoConsultationDetails = (userId, docId, slotDate, slotTime) => {
     const sanitize = (value = '') => String(value).replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
@@ -381,11 +395,26 @@ const leaveVideoCall = async (req, res) => {
 const paymentRazorpay = async (req, res) => {
     try {
 
-        const { appointmentId } = req.body
+        const { appointmentId, userId } = req.body
+
+        if (isPlaceholderValue(process.env.RAZORPAY_KEY_ID) || isPlaceholderValue(process.env.RAZORPAY_KEY_SECRET)) {
+            return res.json({ success: false, message: 'Razorpay test keys are not configured yet' })
+        }
+
+        const razorpayInstance = getRazorpayInstance()
+
         const appointmentData = await appointmentModel.findById(appointmentId)
 
         if (!appointmentData || appointmentData.cancelled) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
+        }
+
+        if (appointmentData.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
+
+        if (appointmentData.payment) {
+            return res.json({ success: false, message: 'Appointment is already paid' })
         }
 
         // creating options for razorpay payment
@@ -409,8 +438,20 @@ const paymentRazorpay = async (req, res) => {
 // API to verify payment of razorpay
 const verifyRazorpay = async (req, res) => {
     try {
-        const { razorpay_order_id } = req.body
+        const { razorpay_order_id, userId } = req.body
+
+        if (isPlaceholderValue(process.env.RAZORPAY_KEY_ID) || isPlaceholderValue(process.env.RAZORPAY_KEY_SECRET)) {
+            return res.json({ success: false, message: 'Razorpay test keys are not configured yet' })
+        }
+
+        const razorpayInstance = getRazorpayInstance()
+
         const orderInfo = await razorpayInstance.orders.fetch(razorpay_order_id)
+        const appointment = await appointmentModel.findById(orderInfo.receipt)
+
+        if (!appointment || appointment.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
 
         if (orderInfo.status === 'paid') {
             await appointmentModel.findByIdAndUpdate(orderInfo.receipt, { payment: true })
@@ -429,13 +470,27 @@ const verifyRazorpay = async (req, res) => {
 const paymentStripe = async (req, res) => {
     try {
 
-        const { appointmentId } = req.body
+        const { appointmentId, userId } = req.body
         const { origin } = req.headers
+
+        if (isPlaceholderValue(process.env.STRIPE_SECRET_KEY)) {
+            return res.json({ success: false, message: 'Stripe test key is not configured yet' })
+        }
+
+        const stripeInstance = getStripeInstance()
 
         const appointmentData = await appointmentModel.findById(appointmentId)
 
         if (!appointmentData || appointmentData.cancelled) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
+        }
+
+        if (appointmentData.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
+
+        if (appointmentData.payment) {
+            return res.json({ success: false, message: 'Appointment is already paid' })
         }
 
         const currency = process.env.CURRENCY.toLocaleLowerCase()
@@ -469,7 +524,16 @@ const paymentStripe = async (req, res) => {
 const verifyStripe = async (req, res) => {
     try {
 
-        const { appointmentId, success } = req.body
+        const { appointmentId, success, userId } = req.body
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (isPlaceholderValue(process.env.STRIPE_SECRET_KEY)) {
+            return res.json({ success: false, message: 'Stripe test key is not configured yet' })
+        }
+
+        if (!appointment || appointment.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
 
         if (success === "true") {
             await appointmentModel.findByIdAndUpdate(appointmentId, { payment: true })

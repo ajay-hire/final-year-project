@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 
 const Verify = () => {
 
-    const [searchParams, setSearchParams] = useSearchParams()
+    const [searchParams] = useSearchParams()
 
     const success = searchParams.get("success")
     const appointmentId = searchParams.get("appointmentId")
@@ -38,10 +38,12 @@ const Verify = () => {
     }
 
     useEffect(() => {
-        if (token, appointmentId, success) {
+        if (token && appointmentId && success) {
             verifyStripe()
+        } else if (appointmentId && success && !token) {
+            navigate('/login')
         }
-    }, [token])
+    }, [token, appointmentId, success])
 
     return (
         <div className='min-h-[60vh] flex items-center justify-center'>

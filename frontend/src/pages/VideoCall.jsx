@@ -23,7 +23,34 @@ const VideoCall = () => {
   const [appointment, setAppointment] = useState(null)
   const [loading, setLoading] = useState(true)
   const [joinRegistered, setJoinRegistered] = useState(false)
+  const containerRef = useRef(null)
+  const jitsiApiRef = useRef(null)
   const joinedRef = useRef(false)
+  const leavingRef = useRef(false)
+
+  const ensureJitsiScript = () =>
+    new Promise((resolve, reject) => {
+      if (window.JitsiMeetExternalAPI) {
+        resolve(window.JitsiMeetExternalAPI)
+        return
+      }
+
+      const existingScript = document.querySelector('script[data-jitsi-external-api="true"]')
+
+      if (existingScript) {
+        existingScript.addEventListener('load', () => resolve(window.JitsiMeetExternalAPI), { once: true })
+        existingScript.addEventListener('error', reject, { once: true })
+        return
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://meet.jit.si/external_api.js'
+      script.async = true
+      script.dataset.jitsiExternalApi = 'true'
+      script.onload = () => resolve(window.JitsiMeetExternalAPI)
+      script.onerror = reject
+      document.body.appendChild(script)
+    })
 
   const accessState = useMemo(() => getVideoCallAccessState(appointment), [appointment])
   const videoStatus = useMemo(() => getVideoCallStatus(appointment), [appointment])
@@ -67,6 +94,17 @@ const VideoCall = () => {
     } finally {
       joinedRef.current = false
       setJoinRegistered(false)
+    }
+  }
+
+  const handleConferenceExit = async () => {
+    if (leavingRef.current) return
+    leavingRef.current = true
+
+    try {
+      await leaveCall()
+    } finally {
+      navigate('/my-appointments')
     }
   }
 
@@ -120,9 +158,58 @@ const VideoCall = () => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [joinRegistered, appointmentId, backendUrl, token])
 
+  useEffect(() => {
+    if (!appointment || !accessState.canJoin || !joinRegistered || !containerRef.current || jitsiApiRef.current) return undefined
+
+    let disposed = false
+
+    const initJitsi = async () => {
+      try {
+        const JitsiMeetExternalAPI = await ensureJitsiScript()
+
+        if (disposed || !containerRef.current) return
+
+        const api = new JitsiMeetExternalAPI('meet.jit.si', {
+          roomName: appointment.meetingRoomId,
+          parentNode: containerRef.current,
+          width: '100%',
+          height: '100%',
+          userInfo: {
+            displayName: appointment.userData?.name || 'Patient',
+            email: appointment.userData?.email || '',
+          },
+          configOverwrite: {
+            prejoinPageEnabled: false,
+            startWithAudioMuted: false,
+            disableDeepLinking: true,
+          },
+        })
+
+        api.addListener('videoConferenceLeft', handleConferenceExit)
+        api.addListener('readyToClose', handleConferenceExit)
+
+        jitsiApiRef.current = api
+      } catch (error) {
+        console.log(error)
+        toast.error('Unable to load the video consultation room.')
+      }
+    }
+
+    initJitsi()
+
+    return () => {
+      disposed = true
+      if (jitsiApiRef.current) {
+        jitsiApiRef.current.removeListener('videoConferenceLeft', handleConferenceExit)
+        jitsiApiRef.current.removeListener('readyToClose', handleConferenceExit)
+        jitsiApiRef.current.dispose()
+        jitsiApiRef.current = null
+      }
+    }
+  }, [appointment, accessState.canJoin, joinRegistered])
+
   const handleBack = async () => {
-    await leaveCall()
-    navigate('/my-appointments')
+    await handleConferenceExit()
   }
 
   if (loading) {
@@ -188,11 +275,9 @@ const VideoCall = () => {
           </div>
         ) : (
           <div className='overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.06)]'>
-            <iframe
-              title='Medibook Video Consultation'
-              src={`${appointment.meetingLink}#config.prejoinPageEnabled=false&config.startWithAudioMuted=false`}
-              className='h-[75vh] min-h-[520px] w-full border-0'
-              allow='camera; microphone; fullscreen; display-capture'
+            <div
+              ref={containerRef}
+              className='h-[75vh] min-h-[520px] w-full'
             />
           </div>
         )}
