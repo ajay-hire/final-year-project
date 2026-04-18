@@ -5,6 +5,7 @@ import { assets } from '../assets/assets'
 import RelatedDoctors from '../components/RelatedDoctors'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { formatSlotTime } from '../utils/dateTime'
 
 const Appointment = () => {
   const { docId } = useParams()
@@ -17,6 +18,7 @@ const Appointment = () => {
   const [docSlots, setDocSlots] = useState([])
   const [slotIndex, setSlotIndex] = useState(0)
   const [slotTime, setSlotTime] = useState('')
+  const [consultationType, setConsultationType] = useState('offline')
 
   const selectedDaySlots = useMemo(() => docSlots[slotIndex] || [], [docSlots, slotIndex])
 
@@ -25,31 +27,52 @@ const Appointment = () => {
     setDocInfo(nextDocInfo)
   }
 
+  const getNextSlotStart = (date) => {
+    const next = new Date(date)
+    next.setSeconds(0, 0)
+
+    const minutes = next.getMinutes()
+    if (minutes === 0 || minutes === 30) return next
+
+    if (minutes < 30) {
+      next.setMinutes(30, 0, 0)
+    } else {
+      next.setHours(next.getHours() + 1, 0, 0, 0)
+    }
+
+    return next
+  }
+
   const getAvailableSolts = async () => {
     setDocSlots([])
 
-    let today = new Date()
+    const now = new Date()
 
     for (let i = 0; i < 7; i++) {
-      let currentDate = new Date(today)
-      currentDate.setDate(today.getDate() + i)
+      let currentDate = new Date(now)
+      currentDate.setDate(now.getDate() + i)
 
       let endTime = new Date()
-      endTime.setDate(today.getDate() + i)
+      endTime.setDate(now.getDate() + i)
       endTime.setHours(21, 0, 0, 0)
 
-      if (today.getDate() === currentDate.getDate()) {
-        currentDate.setHours(currentDate.getHours() > 10 ? currentDate.getHours() + 1 : 10)
-        currentDate.setMinutes(currentDate.getMinutes() > 30 ? 30 : 0)
+      if (now.toDateString() === currentDate.toDateString()) {
+        currentDate = getNextSlotStart(currentDate)
+        if (currentDate.getHours() < 10) {
+          currentDate.setHours(10, 0, 0, 0)
+        }
       } else {
-        currentDate.setHours(10)
-        currentDate.setMinutes(0)
+        currentDate.setHours(10, 0, 0, 0)
       }
 
       let timeSlots = []
 
       while (currentDate < endTime) {
-        let formattedTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        const formattedTime = currentDate.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })
 
         let day = currentDate.getDate()
         let month = currentDate.getMonth() + 1
@@ -63,7 +86,8 @@ const Appointment = () => {
         if (isSlotAvailable) {
           timeSlots.push({
             datetime: new Date(currentDate),
-            time: formattedTime,
+            value: formattedTime,
+            label: formatSlotTime(formattedTime),
           })
         }
 
@@ -96,7 +120,7 @@ const Appointment = () => {
     try {
       const { data } = await axios.post(
         backendUrl + '/api/user/book-appointment',
-        { docId, slotDate, slotTime },
+        { docId, slotDate, slotTime, consultationType },
         { headers: { token } }
       )
 
@@ -130,7 +154,7 @@ const Appointment = () => {
       const firstAvailableDayIndex = docSlots.findIndex((day) => day.length > 0)
       const nextDayIndex = firstAvailableDayIndex >= 0 ? firstAvailableDayIndex : 0
       setSlotIndex(nextDayIndex)
-      setSlotTime(docSlots[nextDayIndex]?.[0]?.time || '')
+      setSlotTime(docSlots[nextDayIndex]?.[0]?.value || '')
     }
   }, [docSlots])
 
@@ -200,6 +224,33 @@ const Appointment = () => {
           </div>
 
           <div className='mt-7 sm:mt-8'>
+            <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
+              <p className='text-base font-semibold uppercase tracking-[0.16em] text-slate-500'>Consultation Type</p>
+              <p className='text-sm text-slate-500'>Choose how you want to meet the doctor</p>
+            </div>
+
+            <div className='mt-4 grid gap-3 sm:grid-cols-2'>
+              <button
+                type='button'
+                onClick={() => setConsultationType('offline')}
+                className={`rounded-[24px] border px-4 py-4 text-left transition-all ${consultationType === 'offline' ? 'border-primary bg-primary/5 shadow-lg shadow-primary/10' : 'border-slate-200 bg-slate-50 hover:border-primary/30 hover:bg-primary/5'}`}
+              >
+                <p className={`text-base font-semibold ${consultationType === 'offline' ? 'text-primary' : 'text-slate-900'}`}>Clinic Visit</p>
+                <p className='mt-1 text-sm leading-6 text-slate-500'>Visit the clinic in person at your scheduled appointment time.</p>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setConsultationType('video')}
+                className={`rounded-[24px] border px-4 py-4 text-left transition-all ${consultationType === 'video' ? 'border-primary bg-primary/5 shadow-lg shadow-primary/10' : 'border-slate-200 bg-slate-50 hover:border-primary/30 hover:bg-primary/5'}`}
+              >
+                <p className={`text-base font-semibold ${consultationType === 'video' ? 'text-primary' : 'text-slate-900'}`}>Video Consultation</p>
+                <p className='mt-1 text-sm leading-6 text-slate-500'>Get a secure Jitsi meeting link and consult the doctor online.</p>
+              </button>
+            </div>
+          </div>
+
+          <div className='mt-7 sm:mt-8'>
             <p className='text-base font-semibold uppercase tracking-[0.16em] text-slate-500'>Select Day</p>
             <div className='mt-4 flex gap-3 overflow-x-auto pb-2'>
               {docSlots.map((item, index) => {
@@ -212,7 +263,7 @@ const Appointment = () => {
                     type='button'
                     onClick={() => {
                       setSlotIndex(index)
-                      setSlotTime(item[0]?.time || '')
+                      setSlotTime(item[0]?.value || '')
                     }}
                     className={`min-w-[88px] rounded-[22px] border px-3 py-3 text-center transition-all sm:min-w-[96px] sm:rounded-[24px] sm:px-4 sm:py-4 ${isActive ? 'border-primary bg-primary text-white shadow-lg shadow-primary/20' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-primary/40 hover:bg-primary/5'} ${!hasSlots ? 'opacity-60' : ''}`}
                   >
@@ -245,10 +296,10 @@ const Appointment = () => {
                   <button
                     key={index}
                     type='button'
-                    onClick={() => setSlotTime(item.time)}
-                    className={`rounded-full border px-4 py-2.5 text-sm font-medium transition-all sm:px-5 sm:py-3 sm:text-base ${item.time === slotTime ? 'border-primary bg-primary text-white shadow-lg shadow-primary/20' : 'border-slate-200 bg-white text-slate-600 hover:border-primary/40 hover:bg-primary/5 hover:text-primary'}`}
+                    onClick={() => setSlotTime(item.value)}
+                    className={`rounded-full border px-4 py-2.5 text-sm font-medium transition-all sm:px-5 sm:py-3 sm:text-base ${item.value === slotTime ? 'border-primary bg-primary text-white shadow-lg shadow-primary/20' : 'border-slate-200 bg-white text-slate-600 hover:border-primary/40 hover:bg-primary/5 hover:text-primary'}`}
                   >
-                    {item.time.toLowerCase()}
+                    {item.label}
                   </button>
                 ))
               ) : (
@@ -264,7 +315,10 @@ const Appointment = () => {
               <div>
                 <p className='text-sm uppercase tracking-[0.16em] text-slate-500'>Appointment Summary</p>
                 <p className='mt-2 text-[15px] leading-7 text-slate-700 sm:text-base'>
-                  {slotTime ? `Selected time: ${slotTime.toLowerCase()}` : 'Select a time to continue.'}
+                  {slotTime ? `Selected time: ${formatSlotTime(slotTime)}` : 'Select a time to continue.'}
+                </p>
+                <p className='mt-1 text-[15px] leading-7 text-slate-500 sm:text-base'>
+                  {consultationType === 'video' ? 'Video consultation link will be shared after booking.' : 'This booking is currently set as a clinic visit.'}
                 </p>
                 <p className='mt-1 text-[15px] leading-7 text-slate-500 sm:text-base'>
                   {token ? 'You can confirm the booking now.' : 'Login is required before a booking can be confirmed.'}

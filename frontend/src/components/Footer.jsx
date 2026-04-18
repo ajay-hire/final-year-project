@@ -37,9 +37,9 @@ const Footer = () => {
               <p>1428 Maplewood Drive, Austin, TX 78704</p>
             </div>
 
-            <div className='mt-6 rounded-[26px] bg-slate-950 p-5 text-white'>
-              <p className='text-base uppercase tracking-[0.16em] text-slate-300'>Patient help</p>
-              <p className='mt-2 display-font text-2xl font-semibold'>We keep bookings moving.</p>
+            <div className='mt-6 text-slate-900'>
+              <p className='text-base uppercase tracking-[0.16em] text-primary'>Patient help</p>
+              <p className='mt-2 display-font text-2xl font-semibold text-slate-900'>We keep bookings moving.</p>
             </div>
           </div>
         </div>

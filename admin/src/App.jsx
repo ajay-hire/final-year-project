@@ -14,6 +14,8 @@ import Login from './pages/Login';
 import DoctorAppointments from './pages/Doctor/DoctorAppointments';
 import DoctorDashboard from './pages/Doctor/DoctorDashboard';
 import DoctorProfile from './pages/Doctor/DoctorProfile';
+import DoctorVideoCall from './pages/Doctor/DoctorVideoCall';
+import ScrollToTop from './components/ScrollToTop';
 
 const App = () => {
 
@@ -23,6 +25,7 @@ const App = () => {
   return dToken || aToken ? (
     <div className='bg-[#F8F9FD]'>
       <ToastContainer />
+      <ScrollToTop />
       <Navbar />
       <div className='flex items-start'>
         <Sidebar />
@@ -35,6 +38,7 @@ const App = () => {
           <Route path='/doctor-dashboard' element={<DoctorDashboard />} />
           <Route path='/doctor-appointments' element={<DoctorAppointments />} />
           <Route path='/doctor-profile' element={<DoctorProfile />} />
+          <Route path='/doctor-video-call/:appointmentId' element={<DoctorVideoCall />} />
         </Routes>
       </div>
     </div>

@@ -7,6 +7,8 @@ import appointmentModel from "../models/appointmentModel.js";
 import { v2 as cloudinary } from 'cloudinary'
 import stripe from "stripe";
 import razorpay from 'razorpay';
+import { sendAppointmentConfirmationEmail } from "../utils/email.js";
+import { getVideoCallAccessState } from "../utils/videoCall.js";
 
 // Gateway Initialize
 const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
@@ -14,6 +16,32 @@ const razorpayInstance = new razorpay({
     key_id: process.env.RAZORPAY_KEY_ID,
     key_secret: process.env.RAZORPAY_KEY_SECRET,
 })
+
+const createVideoConsultationDetails = (userId, docId, slotDate, slotTime) => {
+    const sanitize = (value = '') => String(value).replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+    const roomId = `medibook-${sanitize(docId).slice(-6)}-${sanitize(userId).slice(-6)}-${slotDate.replaceAll('_', '')}-${slotTime.replace(':', '').toLowerCase()}`
+
+    return {
+        meetingRoomId: roomId,
+        meetingLink: `https://meet.jit.si/${roomId}`
+    }
+}
+
+const syncVideoCallStatusAfterLeave = async (appointmentId) => {
+    const appointment = await appointmentModel.findById(appointmentId)
+
+    if (!appointment || appointment.consultationType !== 'video') {
+        return appointment
+    }
+
+    if (!appointment.patientInCall && !appointment.doctorInCall) {
+        appointment.videoCallStatus = 'ended'
+        appointment.callEndedAt = Date.now()
+        await appointment.save()
+    }
+
+    return appointment
+}
 
 // API to register user
 const registerUser = async (req, res) => {
@@ -135,7 +163,7 @@ const bookAppointment = async (req, res) => {
 
     try {
 
-        const { userId, docId, slotDate, slotTime } = req.body
+        const { userId, docId, slotDate, slotTime, consultationType = 'offline' } = req.body
         const docData = await doctorModel.findById(docId).select("-password")
 
         if (!docData.available) {
@@ -161,9 +189,17 @@ const bookAppointment = async (req, res) => {
 
         delete docData.slots_booked
 
+        const normalizedConsultationType = consultationType === 'video' ? 'video' : 'offline'
+        const videoConsultation = normalizedConsultationType === 'video'
+            ? createVideoConsultationDetails(userId, docId, slotDate, slotTime)
+            : { meetingRoomId: '', meetingLink: '' }
+
         const appointmentData = {
             userId,
             docId,
+            consultationType: normalizedConsultationType,
+            meetingRoomId: videoConsultation.meetingRoomId,
+            meetingLink: videoConsultation.meetingLink,
             userData,
             docData,
             amount: docData.fees,
@@ -177,6 +213,25 @@ const bookAppointment = async (req, res) => {
 
         // save new slots data in docData
         await doctorModel.findByIdAndUpdate(docId, { slots_booked })
+
+        try {
+            await sendAppointmentConfirmationEmail({
+                patientName: userData.name,
+                patientEmail: userData.email,
+                doctorName: docData.name,
+                speciality: docData.speciality,
+                slotDate,
+                slotTime,
+                fees: docData.fees,
+                currency: process.env.CURRENCY,
+                addressLine1: docData.address?.line1,
+                addressLine2: docData.address?.line2,
+                consultationType: normalizedConsultationType,
+                meetingLink: videoConsultation.meetingLink,
+            })
+        } catch (emailError) {
+            console.log('Appointment confirmation email failed:', emailError.message)
+        }
 
         res.json({ success: true, message: 'Appointment Booked' })
 
@@ -199,7 +254,14 @@ const cancelAppointment = async (req, res) => {
             return res.json({ success: false, message: 'Unauthorized action' })
         }
 
-        await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
+        await appointmentModel.findByIdAndUpdate(appointmentId, {
+            cancelled: true,
+            patientInCall: false,
+            doctorInCall: false,
+            ...(appointmentData.consultationType === 'video'
+                ? { videoCallStatus: 'ended', callEndedAt: Date.now() }
+                : {}),
+        })
 
         // releasing doctor slot 
         const { docId, slotDate, slotTime } = appointmentData
@@ -228,6 +290,86 @@ const listAppointment = async (req, res) => {
         const appointments = await appointmentModel.find({ userId })
 
         res.json({ success: true, appointments })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to get a single video-enabled appointment for the patient
+const getVideoAppointment = async (req, res) => {
+    try {
+
+        const { userId } = req.body
+        const { appointmentId } = req.params
+
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.userId !== userId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        res.json({ success: true, appointment })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to mark patient joined the video consultation
+const joinVideoCall = async (req, res) => {
+    try {
+
+        const { userId } = req.body
+        const { appointmentId } = req.params
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.userId !== userId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        const accessState = getVideoCallAccessState(appointment)
+
+        if (!accessState.canJoin) {
+            return res.json({ success: false, message: accessState.reason })
+        }
+
+        const now = Date.now()
+        appointment.patientJoinedAt = appointment.patientJoinedAt || now
+        appointment.patientInCall = true
+        appointment.videoCallStatus = 'in_progress'
+        appointment.callStartedAt = appointment.callStartedAt || now
+        appointment.callEndedAt = 0
+        await appointment.save()
+
+        res.json({ success: true, appointment })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to mark patient left the video consultation
+const leaveVideoCall = async (req, res) => {
+    try {
+
+        const { userId } = req.body
+        const { appointmentId } = req.params
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.userId !== userId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        appointment.patientInCall = false
+        await appointment.save()
+
+        const updatedAppointment = await syncVideoCallStatusAfterLeave(appointmentId)
+
+        res.json({ success: true, appointment: updatedAppointment })
 
     } catch (error) {
         console.log(error)
@@ -351,6 +493,9 @@ export {
     bookAppointment,
     listAppointment,
     cancelAppointment,
+    getVideoAppointment,
+    joinVideoCall,
+    leaveVideoCall,
     paymentRazorpay,
     verifyRazorpay,
     paymentStripe,

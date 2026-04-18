@@ -2,6 +2,23 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
+import { getVideoCallAccessState } from "../utils/videoCall.js";
+
+const syncVideoCallStatusAfterLeave = async (appointmentId) => {
+    const appointment = await appointmentModel.findById(appointmentId)
+
+    if (!appointment || appointment.consultationType !== 'video') {
+        return appointment
+    }
+
+    if (!appointment.patientInCall && !appointment.doctorInCall) {
+        appointment.videoCallStatus = 'ended'
+        appointment.callEndedAt = Date.now()
+        await appointment.save()
+    }
+
+    return appointment
+}
 
 // API for doctor Login 
 const loginDoctor = async (req, res) => {
@@ -46,6 +63,85 @@ const appointmentsDoctor = async (req, res) => {
     }
 }
 
+// API to get a single video-enabled appointment for doctor panel
+const getDoctorVideoAppointment = async (req, res) => {
+    try {
+
+        const { docId } = req.body
+        const { appointmentId } = req.params
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.docId !== docId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        res.json({ success: true, appointment })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to mark doctor joined the video consultation
+const joinDoctorVideoCall = async (req, res) => {
+    try {
+
+        const { docId } = req.body
+        const { appointmentId } = req.params
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.docId !== docId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        const accessState = getVideoCallAccessState(appointment)
+
+        if (!accessState.canJoin) {
+            return res.json({ success: false, message: accessState.reason })
+        }
+
+        const now = Date.now()
+        appointment.doctorJoinedAt = appointment.doctorJoinedAt || now
+        appointment.doctorInCall = true
+        appointment.videoCallStatus = 'in_progress'
+        appointment.callStartedAt = appointment.callStartedAt || now
+        appointment.callEndedAt = 0
+        await appointment.save()
+
+        res.json({ success: true, appointment })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to mark doctor left the video consultation
+const leaveDoctorVideoCall = async (req, res) => {
+    try {
+
+        const { docId } = req.body
+        const { appointmentId } = req.params
+        const appointment = await appointmentModel.findById(appointmentId)
+
+        if (!appointment || appointment.docId !== docId) {
+            return res.json({ success: false, message: 'Appointment not found' })
+        }
+
+        appointment.doctorInCall = false
+        await appointment.save()
+
+        const updatedAppointment = await syncVideoCallStatusAfterLeave(appointmentId)
+
+        res.json({ success: true, appointment: updatedAppointment })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
 // API to cancel appointment for doctor panel
 const appointmentCancel = async (req, res) => {
     try {
@@ -54,7 +150,14 @@ const appointmentCancel = async (req, res) => {
 
         const appointmentData = await appointmentModel.findById(appointmentId)
         if (appointmentData && appointmentData.docId === docId) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
+            await appointmentModel.findByIdAndUpdate(appointmentId, {
+                cancelled: true,
+                patientInCall: false,
+                doctorInCall: false,
+                ...(appointmentData.consultationType === 'video'
+                    ? { videoCallStatus: 'ended', callEndedAt: Date.now() }
+                    : {}),
+            })
             return res.json({ success: true, message: 'Appointment Cancelled' })
         }
 
@@ -75,7 +178,14 @@ const appointmentComplete = async (req, res) => {
 
         const appointmentData = await appointmentModel.findById(appointmentId)
         if (appointmentData && appointmentData.docId === docId) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { isCompleted: true })
+            await appointmentModel.findByIdAndUpdate(appointmentId, {
+                isCompleted: true,
+                patientInCall: false,
+                doctorInCall: false,
+                ...(appointmentData.consultationType === 'video'
+                    ? { videoCallStatus: 'ended', callEndedAt: Date.now() }
+                    : {}),
+            })
             return res.json({ success: true, message: 'Appointment Completed' })
         }
 
@@ -193,6 +303,9 @@ const doctorDashboard = async (req, res) => {
 export {
     loginDoctor,
     appointmentsDoctor,
+    getDoctorVideoAppointment,
+    joinDoctorVideoCall,
+    leaveDoctorVideoCall,
     appointmentCancel,
     doctorList,
     changeAvailablity,

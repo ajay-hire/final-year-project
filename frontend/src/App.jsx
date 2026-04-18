@@ -13,11 +13,14 @@ import Footer from './components/Footer'
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Verify from './pages/Verify'
+import VideoCall from './pages/VideoCall'
+import ScrollToTop from './components/ScrollToTop'
 
 const App = () => {
   return (
     <div className='min-h-screen overflow-x-hidden px-3 pb-8 sm:px-6 lg:px-8'>
       <ToastContainer />
+      <ScrollToTop />
       <div className='mx-auto w-full max-w-[1360px]'>
         <Navbar />
         <main className='pt-6'>
@@ -32,6 +35,7 @@ const App = () => {
             <Route path='/my-appointments' element={<MyAppointments />} />
             <Route path='/my-profile' element={<MyProfile />} />
             <Route path='/verify' element={<Verify />} />
+            <Route path='/video-call/:appointmentId' element={<VideoCall />} />
           </Routes>
         </main>
         <Footer />

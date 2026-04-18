@@ -115,9 +115,6 @@ const Doctors = () => {
                 className={`w-full rounded-[22px] border px-4 py-3.5 text-left transition-all ${speciality === item.speciality ? 'border-primary bg-primary text-white shadow-lg shadow-primary/20' : 'border-slate-200 bg-white text-slate-800 hover:border-primary/40 hover:bg-primary/5'}`}
               >
                 <p className='text-base font-semibold'>{item.speciality}</p>
-                <p className={`mt-1 text-sm leading-6 ${speciality === item.speciality ? 'text-white/85' : 'text-slate-500'}`}>
-                  {item.description}
-                </p>
               </button>
             ))}
           </div>
