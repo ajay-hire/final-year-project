@@ -1,4 +1,4 @@
-# 🚀 Project Name (Medibook)
+# 🚀 Project Name (BookMyDoc)
 
 ## 📌 Overview
 
